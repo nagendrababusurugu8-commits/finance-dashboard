@@ -404,56 +404,67 @@ export default function App() {
 
       <main className="main-content">
         {!dashboard ? (
-          <section className="upload-section">
-            <div className="hero">
-              <div className="hero-icon">
-                <BarChart3 size={35} />
-              </div>
+     
+<section className="upload-section">
 
-              <h1>Dynamic Business Intelligence</h1>
+  <div className="hero">
+    <div className="hero-icon">
+      <BarChart3 size={35} />
+    </div>
 
-              <p>
-                Upload your dataset and explore meaningful insights
-                with automatic analysis and interactive charts.
-              </p>
-            </div>
+    <div className="hero-copy">
+      <h1>Dynamic Business Intelligence</h1>
+      <p>
+        Upload your dataset and explore meaningful insights
+        with automatic analysis and interactive charts.
+      </p>
+    </div>
+  </div>
 
-            <div className="panel upload-panel">
-              <div className="section-heading">
-                <FileSpreadsheet size={24} />
-                <h2>Upload Your Dataset</h2>
-              </div>
+  <div className="panel upload-panel">
 
-              <p className="muted">
-                Supported formats: CSV, XLSX and Excel
-              </p>
+    <div className="section-heading">
+      <FileSpreadsheet size={28} />
+      <div>
+        <h2>Upload Your Dataset</h2>
+        <p className="muted">
+          Select your file to start exploring your data.
+        </p>
+      </div>
+    </div>
 
-              <input
-                type="file"
-                accept=".csv,.xlsx,.xls"
-                onChange={handleFileChange}
-                className="file-input"
-              />
+    <p className="muted supported-formats">
+      Supported formats: CSV, XLSX and Excel
+    </p>
 
-              {selectedFile && (
-                <p className="file-name">
-                  Selected: {selectedFile.name}
-                </p>
-              )}
+    <input
+      type="file"
+      accept=".csv,.xlsx,.xls"
+      onChange={handleFileChange}
+      className="file-input"
+    />
 
-              <button
-                className="upload-button"
-                onClick={uploadFile}
-                disabled={loading}
-              >
-                <FileSpreadsheet size={18} />
-                {loading ? "Uploading..." : "Upload Dataset"}
-              </button>
+    {selectedFile && (
+      <p className="file-name">
+        Selected: {selectedFile.name}
+      </p>
+    )}
 
-              {error && <p className="error-message">{error}</p>}
-              {success && <p className="success-message">{success}</p>}
-            </div>
-          </section>
+    <button
+      className="upload-button"
+      onClick={uploadFile}
+      disabled={loading}
+    >
+      <FileSpreadsheet size={18} />
+      {loading ? "Uploading..." : "Upload Dataset"}
+    </button>
+
+    {error && <p className="error-message">{error}</p>}
+    {success && <p className="success-message">{success}</p>}
+
+  </div>
+</section>
+
         ) : (
           <section className="dashboard-section">
             <div className="dashboard-heading">
