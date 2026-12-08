@@ -7,7 +7,7 @@ import {
 } from "recharts";
 import {
   FileSpreadsheet, Activity, Database, RefreshCw, BarChart3,
-  Search, SlidersHorizontal, X
+  SlidersHorizontal, X
 } from "lucide-react";
 
 const API = "https://finance-dashboard-200o.onrender.com";
@@ -25,9 +25,7 @@ function getDashboardTitle(columns = []) {
 
 function defaultFilters() {
   return {
-    category_column: "", category_value: "",
-    numeric_column: "", numeric_min: "", numeric_max: "",
-    search: ""
+    category_column: "", category_value: ""
   };
 }
 
@@ -229,10 +227,6 @@ export default function App() {
   const categoryValues = filters.category_column
     ? (metadata.category_values?.[filters.category_column] || [])
     : [];
-  const numericRange = filters.numeric_column
-    ? metadata.numeric_ranges?.[filters.numeric_column]
-    : null;
-
   return (
     <div className="app">
       <header className="topbar">
@@ -309,38 +303,6 @@ export default function App() {
                     <option value="">All</option>
                     {categoryValues.map((v) => <option key={v} value={v}>{v}</option>)}
                   </select>
-                </div>
-                <div>
-                  <label>Numeric Column</label>
-                  <select value={filters.numeric_column} onChange={(e) => {
-                    const col = e.target.value;
-                    const range = metadata.numeric_ranges?.[col];
-                    const next = { ...filters, numeric_column: col, numeric_min: range?.min ?? "", numeric_max: range?.max ?? "" };
-                    setFilters(next);
-                    refreshFilteredDashboard(next);
-                    setCustomChart(null);
-                  }}>
-                    <option value="">Select numeric column</option>
-                    {numericColumns.map((c) => <option key={c} value={c}>{c}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label>Minimum Value</label>
-                  <input type="number" value={filters.numeric_min} min={numericRange?.min} max={numericRange?.max}
-                    onChange={(e) => updateFilter("numeric_min", e.target.value)} disabled={!filters.numeric_column} />
-                </div>
-                <div>
-                  <label>Maximum Value</label>
-                  <input type="number" value={filters.numeric_max} min={numericRange?.min} max={numericRange?.max}
-                    onChange={(e) => updateFilter("numeric_max", e.target.value)} disabled={!filters.numeric_column} />
-                </div>
-                <div>
-                  <label>Search All Columns</label>
-                  <div className="search-filter">
-                    <Search size={17} />
-                    <input type="search" placeholder="Search records..." value={filters.search}
-                      onChange={(e) => updateFilter("search", e.target.value)} />
-                  </div>
                 </div>
               </div>
               <button type="button" className="secondary-button clear-filters" onClick={clearFilters}>
