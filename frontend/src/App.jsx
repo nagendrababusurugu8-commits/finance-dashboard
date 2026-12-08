@@ -598,20 +598,27 @@ export default function App() {
                 )}
               </div>
 
-              <div className="chart-type-buttons">
-                {chartTypes.map((type) => (
-                  <button
-                    key={type}
-                    className={chartType === type ? "active" : ""}
-                    onClick={() => {
-                      setChartType(type);
-                      resetChart();
-                    }}
-                  >
-                    {type.charAt(0).toUpperCase() + type.slice(1)}
-                  </button>
-                ))}
-              </div>
+         
+<div className="chart-type-buttons">
+  {chartTypes.map((type) => (
+    <button
+      key={type}
+      type="button"
+      className={`chart-type ${chartType === type ? "active" : ""}`}
+      aria-pressed={chartType === type}
+      onClick={() => {
+        setChartType(type);
+        resetChart();
+      }}
+    >
+      {type.charAt(0).toUpperCase() + type.slice(1)}
+      {chartType === type && (
+        <span className="chart-selected-mark"> ✓</span>
+      )}
+    </button>
+  ))}
+</div>
+
 
               <button
                 className="upload-button generate-button"
