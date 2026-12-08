@@ -1,95 +1,92 @@
-import React, { useState } from "react";
-import axios from "axios";
-import {
-  ResponsiveContainer,
-  BarChart, Bar,
-  LineChart, Line,
-  AreaChart, Area,
-  PieChart, Pie, Cell,
-  ScatterChart, Scatter,
-  XAxis, YAxis, CartesianGrid, Tooltip, Legend
-} from "recharts";
-import {
-  FileSpreadsheet, Activity, Database, RefreshCw, BarChart3
-} from "lucide-react";
+                    {chartType === type && <span className="chart-selected-mark"> ✓</span>}
+                  </button>
+                ))}
+              </div>
 
-const API = "https://finance-dashboard-200o.onrender.com";
+              <button
+                className="upload-button generate-button"
+                onClick={generateChart}
+                disabled={chartLoading || !xColumn || !yColumn}
+              >
+                <BarChart3 size={18} />
+                {chartLoading ? "Generating..." : "Generate Chart"}
+              </button>
 
-const chartTypes = ["bar", "pie", "donut", "line", "area", "scatter"];
+              {chartError && (
+                <p className="error-message">{chartError}</p>
+              )}
+            </div>
 
-const chartColors = [
-  "#38bdf8", "#818cf8", "#c084fc",
-  "#34d399", "#fbbf24", "#fb7185",
-  "#2dd4bf", "#a3e635"
-];
+            {customChart && (
+              <div className="panel custom-chart">
+                <h2>{customChart.title}</h2>
 
-function isIdColumn(column = "") {
-  return /(^id$|_id$|^id_|employee.?id|customer.?id|account.?no|transaction.?id|record.?id|order.?id)/i.test(
-    String(column).trim()
+                <p className="muted">
+                  {customChart.aggregation !== "none" &&
+                    `Aggregation: ${customChart.aggregation}`}
+                </p>
+
+                {renderChart()}
+              </div>
+            )}
+
+            {dashboard.chart?.labels?.length > 0 && (
+              <div className="panel">
+                <h2>Automatic Dataset Overview</h2>
+                <p className="muted">{dashboard.chart.title}</p>
+
+                <ResponsiveContainer width="100%" height={300}>
+                  <BarChart
+                    data={dashboard.chart.labels.map((label, index) => ({
+                      name: label,
+                      value: dashboard.chart.values[index]
+                    }))}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="name" />
+                    <YAxis />
+                    <Tooltip />
+                    <Bar dataKey="value" fill="#818cf8" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+
+            <div className="panel transactions-panel">
+              <h2>Dataset Preview</h2>
+              <p className="muted">
+                Showing up to 100 records.
+              </p>
+
+              <div className="table-wrapper">
+                <table>
+                  <thead>
+                    <tr>
+                      {dashboard.columns.map((column) => (
+                        <th key={column}>{column}</th>
+                      ))}
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {dashboard.preview?.map((row, index) => (
+                      <tr key={index}>
+                        {dashboard.columns.map((column) => (
+                          <td key={column}>
+                            {row[column] == null
+                              ? "-"
+                              : String(row[column])}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        )}
+      </main>
+    </div>
   );
 }
-
-function getPreferredCategory(columns = []) {
-  const preferred = [
-    "department", "job_role", "job role", "category",
-    "gender", "attrition", "product", "region", "month", "date"
-  ];
-
-  const usable = columns.filter((column) => !isIdColumn(column));
-
-  for (const keyword of preferred) {
-    const match = usable.find((column) =>
-      String(column).toLowerCase().includes(keyword)
-    );
-    if (match) return match;
-  }
-
-  return usable[0] || "";
-}
-
-function getPreferredMetric(columns = []) {
-  const usable = columns.filter((column) => !isIdColumn(column));
-
-  const preferred = [
-    "monthly_income", "salary", "revenue", "sales",
-    "amount", "balance", "quantity", "age", "training_hours"
-  ];
-
-  for (const keyword of preferred) {
-    const match = usable.find((column) =>
-      String(column).toLowerCase().includes(keyword)
-    );
-    if (match) return match;
-  }
-
-  return usable[0] || "";
-}
-
-function getDefaultAggregation(column = "") {
-  const name = column.toLowerCase();
-
-  const averageKeywords = [
-    "age", "salary", "income", "score", "rating",
-    "percentage", "percent", "rate", "price",
-    "duration", "hours"
-  ];
-
-  return averageKeywords.some((word) => name.includes(word))
-    ? "average"
-    : "sum";
-}
-
-function getDashboardTitle(columns = []) {
-  const names = columns.join(" ").toLowerCase();
-
-  if (/employee|department|attrition|job_role|performance rating/.test(names))
-    return "HR Analysis";
-
-  if (/withdrawal|deposit|balance|transaction|account no|credit|debit/.test(names))
-    return "Finance Analysis";
-
-  if (/revenue|invoice|customer|product|unit_price|sales/.test(names))
-    return "Sales Analysis";
-
-  if (/inventory|stock|supplier|warehouse|reorder/.test(names))
-    return "Inventory Analysis";
