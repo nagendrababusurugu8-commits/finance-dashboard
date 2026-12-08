@@ -1,4 +1,36 @@
-const preferred = [
+import React, { useState } from "react";
+import axios from "axios";
+import {
+  ResponsiveContainer,
+  BarChart, Bar,
+  LineChart, Line,
+  AreaChart, Area,
+  PieChart, Pie, Cell,
+  ScatterChart, Scatter,
+  XAxis, YAxis, CartesianGrid, Tooltip, Legend
+} from "recharts";
+import {
+  FileSpreadsheet, Activity, Database, RefreshCw, BarChart3
+} from "lucide-react";
+
+const API = "https://finance-dashboard-200o.onrender.com";
+
+const chartTypes = ["bar", "pie", "donut", "line", "area", "scatter"];
+
+const chartColors = [
+  "#38bdf8", "#818cf8", "#c084fc",
+  "#34d399", "#fbbf24", "#fb7185",
+  "#2dd4bf", "#a3e635"
+];
+
+function isIdColumn(column = "") {
+  return /(^id$|_id$|^id_|employee.?id|customer.?id|account.?no|transaction.?id|record.?id|order.?id)/i.test(
+    String(column).trim()
+  );
+}
+
+function getPreferredCategory(columns = []) {
+  const preferred = [
     "department", "job_role", "job role", "category",
     "gender", "attrition", "product", "region", "month", "date"
   ];
@@ -61,100 +93,3 @@ function getDashboardTitle(columns = []) {
 
   if (/inventory|stock|supplier|warehouse|reorder/.test(names))
     return "Inventory Analysis";
-
-  return "Dataset Analysis";
-}
-
-export default function App() {
-  const [dashboard, setDashboard] = useState(null);
-  const [selectedFile, setSelectedFile] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
-
-  const [xColumn, setXColumn] = useState("");
-  const [yColumn, setYColumn] = useState("");
-  const [chartType, setChartType] = useState("bar");
-  const [aggregation, setAggregation] = useState("sum");
-
-  const [customChart, setCustomChart] = useState(null);
-  const [chartLoading, setChartLoading] = useState(false);
-  const [chartError, setChartError] = useState("");
-  const [filters, setFilters] = useState({});
-
-  const filterOptions = dashboard?.filter_options || [];
-  const filterColumns = Object.keys(filterOptions);
-
-  const numericColumns = (dashboard?.numeric_columns || [])
-    .filter((column) => !isIdColumn(column));
-
-  const xOptions = chartType === "scatter"
-    ? numericColumns
-    : [
-        ...(dashboard?.categorical_columns || []),
-        ...(dashboard?.date_columns || [])
-      ].filter((column) => !isIdColumn(column));
-
-  function resetChart() {
-    setCustomChart(null);
-    setChartError("");
-  }
-
-  function handleFileChange(event) {
-    const file = event.target.files?.[0];
-
-    setSelectedFile(file || null);
-    setError("");
-    setSuccess("");
-  }
-
-  async function uploadFile() {
-    if (!selectedFile) {
-      setError("Please select a CSV or Excel file first.");
-      return;
-    }
-
-    const formData = new FormData();
-    formData.append("file", selectedFile);
-
-    setLoading(true);
-    setError("");
-    setSuccess("");
-    resetChart();
-
-    try {
-      const response = await axios.post(
-        `${API}/upload`,
-        formData,
-        {
-          headers: {
-            "Content-Type": "multipart/form-data"
-          }
-        }
-      );
-
-      const data = response.data;
-
-      setDashboard(data);
-      setFilters({});
-
-      const categoryOptions = [
-        ...(data.categorical_columns || []),
-        ...(data.date_columns || [])
-      ].filter((column) => !isIdColumn(column));
-
-      const numericOptions = (data.numeric_columns || [])
-        .filter((column) => !isIdColumn(column));
-
-      const defaultX = getPreferredCategory(categoryOptions);
-      const defaultY = getPreferredMetric(numericOptions);
-
-      setXColumn(defaultX);
-      setYColumn(defaultY);
-      setAggregation(getDefaultAggregation(defaultY));
-
-      setSuccess("Dataset uploaded successfully!");
-    } catch (err) {
-      setError(
-        err.response?.data?.detail ||
-        "Unable to upload the file. Please try again."
