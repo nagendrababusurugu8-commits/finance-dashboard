@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import axios from "axios";
 import {
   ResponsiveContainer, BarChart, Bar, LineChart, Line, AreaChart, Area,
@@ -26,7 +26,6 @@ function getDashboardTitle(columns = []) {
 function defaultFilters() {
   return {
     category_column: "", category_value: "",
-    date_column: "", date_from: "", date_to: "",
     numeric_column: "", numeric_min: "", numeric_max: "",
     search: ""
   };
@@ -51,7 +50,6 @@ export default function App() {
   const numericColumns = metadata.numeric_columns || dashboard?.numeric_columns || [];
   const categoricalColumns = metadata.categorical_columns || dashboard?.categorical_columns || [];
   const dateColumns = metadata.date_columns || dashboard?.date_columns || [];
-  const filterParams = (value) => JSON.stringify(value || filters);
 
   const refreshFilteredDashboard = async (nextFilters = filters) => {
     if (!dashboard) return;
@@ -59,7 +57,7 @@ export default function App() {
     setError("");
     try {
       const response = await axios.get(`${API}/dashboard`, {
-        params: { filters: filterParams(nextFilters) }
+        params: { filters: JSON.stringify(nextFilters) }
       });
       setDashboard(response.data);
     } catch (err) {
@@ -127,7 +125,7 @@ export default function App() {
           y_column: yColumn,
           chart_type: chartType,
           aggregation: chartType === "scatter" ? "sum" : aggregation,
-          filters: filterParams(filters)
+          filters: JSON.stringify(filters)
         }
       });
       setCustomChart(response.data);
@@ -234,9 +232,6 @@ export default function App() {
   const numericRange = filters.numeric_column
     ? metadata.numeric_ranges?.[filters.numeric_column]
     : null;
-  const dateRange = filters.date_column
-    ? metadata.date_ranges?.[filters.date_column]
-    : null;
 
   return (
     <div className="app">
@@ -298,7 +293,12 @@ export default function App() {
               <div className="chart-selectors filter-grid">
                 <div>
                   <label>Category</label>
-                  <select value={filters.category_column} onChange={(e) => updateFilter("category_column", e.target.value)}>
+                  <select value={filters.category_column} onChange={(e) => {
+                    const next = { ...filters, category_column: e.target.value, category_value: "" };
+                    setFilters(next);
+                    refreshFilteredDashboard(next);
+                    setCustomChart(null);
+                  }}>
                     <option value="">Select category column</option>
                     {categoricalColumns.map((c) => <option key={c} value={c}>{c}</option>)}
                   </select>
@@ -311,29 +311,14 @@ export default function App() {
                   </select>
                 </div>
                 <div>
-                  <label>Date Column</label>
-                  <select value={filters.date_column} onChange={(e) => updateFilter("date_column", e.target.value)}>
-                    <option value="">Select date column</option>
-                    {dateColumns.map((c) => <option key={c} value={c}>{c}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label>From Date</label>
-                  <input type="date" min={dateRange?.min} max={dateRange?.max} value={filters.date_from}
-                    onChange={(e) => updateFilter("date_from", e.target.value)} disabled={!filters.date_column} />
-                </div>
-                <div>
-                  <label>To Date</label>
-                  <input type="date" min={dateRange?.min} max={dateRange?.max} value={filters.date_to}
-                    onChange={(e) => updateFilter("date_to", e.target.value)} disabled={!filters.date_column} />
-                </div>
-                <div>
                   <label>Numeric Column</label>
                   <select value={filters.numeric_column} onChange={(e) => {
                     const col = e.target.value;
                     const range = metadata.numeric_ranges?.[col];
                     const next = { ...filters, numeric_column: col, numeric_min: range?.min ?? "", numeric_max: range?.max ?? "" };
-                    setFilters(next); refreshFilteredDashboard(next); setCustomChart(null);
+                    setFilters(next);
+                    refreshFilteredDashboard(next);
+                    setCustomChart(null);
                   }}>
                     <option value="">Select numeric column</option>
                     {numericColumns.map((c) => <option key={c} value={c}>{c}</option>)}
